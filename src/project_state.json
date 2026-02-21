@@ -1,0 +1,417 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectStateVersion": 15,
+  "summary": "Auto Stand Agency Manager - A three-tier system for auto collection tracking with app developer, agency owner, and field staff roles. Features real-time synchronized collection boxes showing auto codes (e.g., K-123), green status updates across all devices when collections are marked, Excel export for reports, and a credit system where agency owners purchase credits (₹1 = 1 credit) with 0.50 credits deducted per auto at midnight. Authentication system needs simplification: replacing Internet Identity with custom username/password system for better accessibility to less tech-savvy auto agency operators.",
+  "architectural_notes": [
+    "Three-tier role hierarchy: App Developer → Agency Owner → Field Staff",
+    "Real-time synchronization required for collection status updates across all connected devices",
+    "Auto listing editable only by top two tiers (developer and agency owner)",
+    "Credit deduction scheduled daily at midnight (0.50 credits per auto)",
+    "One-way state transition for collections (no undo capability)",
+    "Authentication complexity causing adoption issues - auto agency operators need simpler login system than Internet Identity",
+    "App developer manually creates unique agency owner accounts with username/password credentials",
+    "Agency owners manually create unique field staff accounts with username/password credentials",
+    "Permission system must properly authorize app developer to create agency owners and agency owners to create field staff"
+  ],
+  "known_issues": [
+    "Create Agency Owner form submission button not working when entering Principal ID",
+    "Auto entries are automatically removed after being added in Auto Management",
+    "Internet Identity Principal ID system too complex for target user base (less tech-savvy auto agency operators)",
+    "Deployment versions 2, 3, and 4 showing identical content without reflecting intended changes",
+    "Permission error: 'You do not have permission to create agency owners' appears when app developer tries to create agency owner accounts",
+    "Build version 6+ broke the starting manager user login functionality"
+  ],
+  "isFixRequest": true,
+  "existing_features": [
+    {
+      "id": "feature-implement-three-tier-authentication-system-with-internet-identity-integration-1-app-developer-role-can-create-agency-owner-accounts-2-agency-owner-role-can-create-field-staff-accounts-and-manage-autos-3-field-staff-role-can-mark-collections-in-the-field",
+      "title": "Implement three-tier authentication system with Internet Identity integration: (1) App Developer role - can create agency owner accounts, (2) Agency Owner role - can create field staff accounts and manage autos, (3) Field Staff role - can mark collections in the field",
+      "reqIds": [
+        "REQ-1"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-create-auto-listing-management-system-where-app-developer-and-agency-owner-can-add-edit-auto-entries-with-driver-name-auto-number-and-auto-code-format-k-123-k-124-etc",
+      "title": "Create auto listing management system where App Developer and Agency Owner can add/edit auto entries with driver name, auto number, and auto code (format: K-123, K-124, etc.)",
+      "reqIds": [
+        "REQ-2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-build-real-time-synchronized-collection-interface-displaying-small-rectangular-boxes-with-auto-codes-k-123-k-124-etc-that-turn-green-across-all-connected-devices-simultaneously-when-any-field-staff-marks-a-collection-as-complete",
+      "title": "Build real-time synchronized collection interface displaying small rectangular boxes with auto codes (K-123, K-124, etc.) that turn green across all connected devices simultaneously when any field staff marks a collection as complete",
+      "reqIds": [
+        "REQ-3"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-create-collection-reports-dashboard-viewable-by-app-developer-and-agency-owner-showing-all-collection-data-with-money-amounts-and-timestamps-with-excel-export-functionality",
+      "title": "Create collection reports dashboard viewable by App Developer and Agency Owner showing all collection data with money amounts and timestamps, with Excel export functionality",
+      "reqIds": [
+        "REQ-5"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-credit-purchase-system-where-agency-owners-can-pay-money-to-receive-credits-at-1-1-ratio-1-1-credit-with-credit-balance-displayed-on-their-dashboard",
+      "title": "Implement credit purchase system where Agency Owners can pay money to receive credits at 1:1 ratio (₹1 = 1 credit), with credit balance displayed on their dashboard",
+      "reqIds": [
+        "REQ-6"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-money-amount-input-field-to-auto-entries-so-collection-amounts-can-be-recorded-when-field-staff-marks-a-collection",
+      "title": "Add money amount input field to auto entries so collection amounts can be recorded when field staff marks a collection",
+      "reqIds": [
+        "REQ-8"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-design-a-clean-professional-interface-with-a-modern-administrative-dashboard-aesthetic-using-a-color-palette-that-conveys-trust-and-efficiency-avoid-blue-and-purple-with-clear-visual-hierarchy-for-the-three-tier-role-system-and-intuitive-navigation-between-collection-tracking-reports-and-account-management",
+      "title": "Design a clean, professional interface with a modern administrative dashboard aesthetic using a color palette that conveys trust and efficiency (avoid blue and purple), with clear visual hierarchy for the three-tier role system and intuitive navigation between collection tracking, reports, and account management",
+      "reqIds": [
+        "REQ-9"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-fix-the-createagencyownerform-component-to-properly-handle-form-submission-and-navigate-back-to-the-user-management-page-after-successful-account-creation",
+      "title": "Fix the CreateAgencyOwnerForm component to properly handle form submission and navigate back to the user management page after successful account creation",
+      "reqIds": [
+        "REQ-10"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-fix-the-createfieldstaffform-component-to-properly-handle-form-submission-and-provide-clear-feedback-after-successful-field-staff-account-creation",
+      "title": "Fix the CreateFieldStaffForm component to properly handle form submission and provide clear feedback after successful field staff account creation",
+      "reqIds": [
+        "REQ-11"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-fix-the-usermanagement-page-routing-and-ensure-it-loads-correctly-when-accessed-from-the-agencyownerdashboard-navigation",
+      "title": "Fix the UserManagement page routing and ensure it loads correctly when accessed from the AgencyOwnerDashboard navigation",
+      "reqIds": [
+        "REQ-12"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-fix-the-automanagement-page-routing-and-ensure-it-loads-correctly-when-accessed-from-the-agencyownerdashboard-navigation",
+      "title": "Fix the AutoManagement page routing and ensure it loads correctly when accessed from the AgencyOwnerDashboard navigation",
+      "reqIds": [
+        "REQ-13"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-comprehensive-error-handling-and-user-friendly-error-messages-to-all-user-management-and-auto-management-forms",
+      "title": "Add comprehensive error handling and user-friendly error messages to all user management and auto management forms",
+      "reqIds": [
+        "REQ-15"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-fix-the-create-agency-owner-form-submission-button-in-createagencyownerform-component-so-it-properly-creates-agency-owner-accounts-when-a-valid-principal-id-is-entered",
+      "title": "Fix the Create Agency Owner form submission button in CreateAgencyOwnerForm component so it properly creates agency owner accounts when a valid Principal ID is entered",
+      "reqIds": [
+        "REQ-16"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-fix-the-auto-management-add-auto-functionality-so-that-newly-added-autos-persist-in-the-system-instead-of-being-automatically-removed",
+      "title": "Fix the Auto Management add auto functionality so that newly added autos persist in the system instead of being automatically removed",
+      "reqIds": [
+        "REQ-17"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-login-page-to-display-username-and-password-input-fields-instead-of-the-internet-identity-authentication-button",
+      "title": "Update the login page to display username and password input fields instead of the Internet Identity authentication button",
+      "reqIds": [
+        "REQ-22"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-createagencyownerform-to-accept-username-and-password-fields-instead-of-principal-id-allowing-app-developers-to-set-login-credentials-for-new-agency-owner-accounts",
+      "title": "Update CreateAgencyOwnerForm to accept username and password fields instead of Principal ID, allowing app developers to set login credentials for new agency owner accounts",
+      "reqIds": [
+        "REQ-23"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-createfieldstaffform-to-accept-username-and-password-fields-instead-of-principal-id-allowing-agency-owners-to-set-login-credentials-for-new-field-staff-accounts",
+      "title": "Update CreateFieldStaffForm to accept username and password fields instead of Principal ID, allowing agency owners to set login credentials for new field staff accounts",
+      "reqIds": [
+        "REQ-24"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-investigate-why-deployment-versions-2-3-and-4-are-showing-identical-content-and-identify-any-caching-build-pipeline-or-deployment-configuration-issues-preventing-changes-from-being-reflected-in-deployed-versions",
+      "title": "Investigate why deployment versions 2, 3, and 4 are showing identical content and identify any caching, build pipeline, or deployment configuration issues preventing changes from being reflected in deployed versions",
+      "reqIds": [
+        "REQ-29"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-verify-that-the-username-password-authentication-changes-from-versions-2-4-loginpage-createagencyownerform-createfieldstaffform-are-properly-deployed-and-visible-in-the-live-application",
+      "title": "Verify that the username/password authentication changes from versions 2-4 (LoginPage, CreateAgencyOwnerForm, CreateFieldStaffForm) are properly deployed and visible in the live application",
+      "reqIds": [
+        "REQ-30"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-clear-any-browser-or-cdn-caching-that-might-be-serving-stale-versions-of-the-frontend-application",
+      "title": "Clear any browser or CDN caching that might be serving stale versions of the frontend application",
+      "reqIds": [
+        "REQ-31"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-createagencyownerform-to-allow-app-developers-to-manually-create-agency-owner-accounts-with-unique-username-and-password-removing-principal-id-requirement",
+      "title": "Update CreateAgencyOwnerForm to allow app developers to manually create agency owner accounts with unique username and password (removing Principal ID requirement)",
+      "reqIds": [
+        "REQ-33"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-createfieldstaffform-to-allow-agency-owners-to-manually-create-field-staff-accounts-with-unique-username-and-password-removing-principal-id-requirement",
+      "title": "Update CreateFieldStaffForm to allow agency owners to manually create field staff accounts with unique username and password (removing Principal ID requirement)",
+      "reqIds": [
+        "REQ-35"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-loginpage-to-authenticate-users-via-username-password-validation-against-backend-instead-of-internet-identity",
+      "title": "Update LoginPage to authenticate users via username/password validation against backend instead of Internet Identity",
+      "reqIds": [
+        "REQ-38"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-restore-the-initial-app-developer-manager-user-login-functionality-that-was-working-before-version-6-ensuring-the-starting-manager-account-can-successfully-authenticate-and-access-the-app-developer-dashboard",
+      "title": "Restore the initial app developer (manager) user login functionality that was working before version 6, ensuring the starting manager account can successfully authenticate and access the app developer dashboard",
+      "reqIds": [
+        "REQ-39"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-ensure-the-loginpage-component-properly-handles-authentication-responses-and-redirects-authenticated-users-to-their-appropriate-dashboard-based-on-role",
+      "title": "Ensure the LoginPage component properly handles authentication responses and redirects authenticated users to their appropriate dashboard based on role",
+      "reqIds": [
+        "REQ-42"
+      ],
+      "version": 1
+    }
+  ],
+  "new_feature_requests": [
+    {
+      "id": "AR-1",
+      "summary": "Three-tier authentication system (app developer, agency owner, field staff)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-2",
+      "summary": "Auto listing management with driver name, auto number, and code (editable by developer and agency owner)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-3",
+      "summary": "Real-time synchronized collection boxes with auto codes that turn green across all devices when marked",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-4",
+      "summary": "One-way collection marking (cannot uncheck once marked)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-5",
+      "summary": "Collection reports viewable by higher-tier users with Excel export functionality",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-6",
+      "summary": "Credit system: agency owners purchase credits (₹1 = 1 credit), 0.50 credits deducted per auto at midnight",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-7",
+      "summary": "Money/credit management system for agency owners",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-11",
+      "summary": "Implement one-way collection marking where once a box is marked green (collection complete), it cannot be unchecked or reversed by any user",
+      "reqIds": [
+        "REQ-4"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-14",
+      "summary": "Implement automated daily credit deduction system that deducts 0.50 credits per auto at midnight (12:00 AM) for each auto that had a collection marked that day",
+      "reqIds": [
+        "REQ-7"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-19",
+      "summary": "Verify and fix the backend API endpoints for creating agency owners and field staff to ensure they respond correctly to frontend requests",
+      "reqIds": [
+        "REQ-14"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-22",
+      "summary": "Investigate and fix the backend createAgencyOwner endpoint to ensure it properly processes requests and returns success responses",
+      "reqIds": [
+        "REQ-18"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-23",
+      "summary": "Investigate and fix the backend addAuto endpoint to ensure autos are properly persisted and not automatically deleted after creation",
+      "reqIds": [
+        "REQ-19"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-24",
+      "summary": "Replace Internet Identity authentication with custom username/password system that allows app developer to create agency owner accounts with simple login credentials",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-25",
+      "summary": "Replace Internet Identity authentication system with a custom username/password authentication system where app developers can create agency owner accounts by setting a username and password instead of requiring Principal IDs",
+      "reqIds": [
+        "REQ-20"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-26",
+      "summary": "Store user credentials securely in the backend with usernames as unique identifiers and hashed passwords for authentication validation",
+      "reqIds": [
+        "REQ-21"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-30",
+      "summary": "Implement backend authentication endpoints for login validation that accept username/password and return session tokens for authorized access",
+      "reqIds": [
+        "REQ-25"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-31",
+      "summary": "Update all backend authorization checks to use session tokens instead of Internet Identity principals",
+      "reqIds": [
+        "REQ-26"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-32",
+      "summary": "Remove all Internet Identity dependencies from the frontend including useInternetIdentity hook, AuthClient references, and identity provider components",
+      "reqIds": [
+        "REQ-27"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-33",
+      "summary": "Implement session management in the frontend to store authentication tokens and maintain login state across page refreshes",
+      "reqIds": [
+        "REQ-28"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-34",
+      "summary": "Fix the backend authorization logic to allow app developers to create agency owner accounts without triggering the 'You do not have permission to create agency owners' error",
+      "reqIds": [
+        "REQ-32"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-36",
+      "summary": "Update backend createAgencyOwner function to accept username and password parameters and store credentials securely for manual account creation by app developers",
+      "reqIds": [
+        "REQ-34"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-38",
+      "summary": "Update backend createFieldStaff function to accept username and password parameters and store credentials securely for manual account creation by agency owners",
+      "reqIds": [
+        "REQ-36"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-39",
+      "summary": "Implement backend authentication system that validates username/password credentials and establishes user sessions for login",
+      "reqIds": [
+        "REQ-37"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-41",
+      "summary": "Verify that the backend has a default app developer account configured or implement automatic creation of the initial manager account on first deployment",
+      "reqIds": [
+        "REQ-40"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-42",
+      "summary": "Fix any backend authorization checks that may be incorrectly blocking the app developer role from performing admin actions like creating agency owners",
+      "reqIds": [
+        "REQ-41"
+      ],
+      "status": "pending"
+    }
+  ],
+  "gameProjectType": "none",
+  "projectName": "Auto Stand Agency Manager",
+  "clarification_mode": "instant",
+  "clarification_rounds": 0
+}

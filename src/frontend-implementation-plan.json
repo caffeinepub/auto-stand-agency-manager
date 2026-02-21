@@ -1,0 +1,57 @@
+{
+  "kind": "implementation_plan",
+  "version": "1.0",
+  "title": "Restore working manager user login functionality",
+  "requirements": [
+    {
+      "id": "REQ-39",
+      "summary": "Restore the initial app developer (manager) user login functionality that was working before version 6, ensuring the starting manager account can successfully authenticate and access the app developer dashboard",
+      "acceptanceCriteria": [
+        "The initial manager user account can successfully log in",
+        "Manager user is authenticated as AppDeveloper role after login",
+        "Manager user can access the AppDeveloperDashboard page",
+        "No permission errors appear for the manager user",
+        "Login flow works consistently across page refreshes"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/App.tsx",
+          "operation": "modify",
+          "description": "Fix the authentication flow and role-based routing to ensure manager users with AppDeveloper role can access AppDeveloperDashboard. Review the profile setup flow to ensure it correctly identifies and routes manager users. Verify the component properly handles authentication state changes and role assignment after login. Ensure no permission checks block AppDeveloper role from accessing their dashboard."
+        },
+        {
+          "path": "frontend/src/pages/ProfileSetup.tsx",
+          "operation": "modify",
+          "description": "Ensure the profile setup correctly saves the AppDeveloper role for manager users. Verify the form submission properly calls saveCallerUserProfile with the correct UserProfile structure including the isManager flag and role field set to match AppDeveloper permissions."
+        },
+        {
+          "path": "frontend/src/hooks/useQueries.ts",
+          "operation": "modify",
+          "description": "Review and fix the useGetCallerUserProfile hook to ensure it properly fetches and caches the user profile without causing infinite loops or navigation errors. Verify the query invalidation logic works correctly when authentication state changes."
+        }
+      ]
+    },
+    {
+      "id": "REQ-42",
+      "summary": "Ensure the LoginPage component properly handles authentication responses and redirects authenticated users to their appropriate dashboard based on role",
+      "acceptanceCriteria": [
+        "Successful login redirects to correct dashboard (AppDeveloper, AgencyOwner, or FieldStaff)",
+        "Failed login displays clear error messages",
+        "Authentication state persists correctly in the application context",
+        "No infinite redirect loops or navigation errors occur"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/pages/LoginPage.tsx",
+          "operation": "modify",
+          "description": "Remove or update the backend authentication warning alert. Ensure the login page properly integrates with Internet Identity authentication flow. Add proper error handling for failed authentication attempts with clear user-facing error messages. Implement redirect logic that checks user role after successful authentication and routes to the appropriate dashboard (AppDeveloperDashboard for managers, AgencyOwnerDashboard, or FieldStaffDashboard)."
+        },
+        {
+          "path": "frontend/src/components/Header.tsx",
+          "operation": "modify",
+          "description": "Verify the logout functionality properly clears authentication state and cached user profile data. Ensure the role badge correctly displays the AppDeveloper role for manager users. Review the user profile dropdown to ensure it displays correctly for all roles including AppDeveloper."
+        }
+      ]
+    }
+  ]
+}

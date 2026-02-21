@@ -1,0 +1,90 @@
+{
+  "kind": "build_request",
+  "title": "Restore working manager user login functionality",
+  "projectName": "Auto Stand Agency Manager",
+  "priority": "high",
+  "requirements": [
+    {
+      "id": "REQ-39",
+      "text": "Restore the initial app developer (manager) user login functionality that was working before version 6, ensuring the starting manager account can successfully authenticate and access the app developer dashboard",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "msg-recent"
+        ],
+        "quotes": [
+          "You've made it even worse. Now even the starting manager user isn't working."
+        ]
+      },
+      "acceptanceCriteria": [
+        "The initial manager user account can successfully log in",
+        "Manager user is authenticated as AppDeveloper role after login",
+        "Manager user can access the AppDeveloperDashboard page",
+        "No permission errors appear for the manager user",
+        "Login flow works consistently across page refreshes"
+      ]
+    },
+    {
+      "id": "REQ-40",
+      "text": "Verify that the backend has a default app developer account configured or implement automatic creation of the initial manager account on first deployment",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "msg-recent"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Backend contains at least one app developer account on initialization",
+        "Default manager credentials are documented or easily accessible",
+        "Initial account creation does not require external setup steps"
+      ]
+    },
+    {
+      "id": "REQ-41",
+      "text": "Fix any backend authorization checks that may be incorrectly blocking the app developer role from performing admin actions like creating agency owners",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "msg-recent"
+        ]
+      },
+      "acceptanceCriteria": [
+        "App developer role has full administrative privileges",
+        "No 'You do not have permission' errors appear for valid app developer actions",
+        "Authorization checks correctly identify the app developer role"
+      ]
+    },
+    {
+      "id": "REQ-42",
+      "text": "Ensure the LoginPage component properly handles authentication responses and redirects authenticated users to their appropriate dashboard based on role",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "msg-recent"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Successful login redirects to correct dashboard (AppDeveloper, AgencyOwner, or FieldStaff)",
+        "Failed login displays clear error messages",
+        "Authentication state persists correctly in the application context",
+        "No infinite redirect loops or navigation errors occur"
+      ]
+    }
+  ],
+  "constraints": [
+    "Maintain single-actor architecture in backend/main.mo",
+    "Do not modify immutable frontend paths: useInternetIdentity hooks, useActor.ts, main.tsx, components/ui/*",
+    "Preserve all existing user profile data structures",
+    "Keep the three-tier role system intact (AppDeveloper, AgencyOwner, FieldStaff)"
+  ],
+  "nonGoals": [
+    "Adding new authentication methods beyond username/password",
+    "Changing the role hierarchy or permissions structure",
+    "Modifying the credit system or auto management features",
+    "Redesigning the UI layout or visual theme"
+  ],
+  "imageRequirements": {
+    "required": [],
+    "edits": []
+  }
+}
