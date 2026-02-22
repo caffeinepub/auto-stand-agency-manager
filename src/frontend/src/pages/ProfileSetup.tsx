@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, User } from 'lucide-react';
 import { toast } from 'sonner';
+import type { UserProfile } from '../backend';
 
 export default function ProfileSetup() {
   const [name, setName] = useState('');
@@ -19,12 +20,16 @@ export default function ProfileSetup() {
     }
 
     try {
-      await saveProfile.mutateAsync({
+      const profile: UserProfile = {
         name: name.trim(),
         role: 'FieldStaff',
         agencyOwner: undefined,
         isManager: false,
-      });
+        passwordHash: '',
+        failedAttempts: BigInt(0),
+        lockoutExpires: BigInt(0),
+      };
+      await saveProfile.mutateAsync(profile);
       toast.success('Profile created successfully!');
     } catch (error: any) {
       toast.error(error.message || 'Failed to create profile');

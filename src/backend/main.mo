@@ -7,10 +7,14 @@ import Time "mo:core/Time";
 import Runtime "mo:core/Runtime";
 import Principal "mo:core/Principal";
 import Nat "mo:core/Nat";
+import Int "mo:core/Int";
+import Char "mo:core/Char";
 import Migration "migration";
+
 import MixinAuthorization "authorization/MixinAuthorization";
 import AccessControl "authorization/access-control";
 
+// Include migration module in with clause
 (with migration = Migration.run)
 actor {
   type Auto = {
@@ -49,6 +53,9 @@ actor {
     role : Text;
     agencyOwner : ?Principal;
     isManager : Bool;
+    passwordHash : Text; // Store password hash
+    failedAttempts : Nat;
+    lockoutExpires : Time.Time;
   };
 
   let autos = Map.empty<Text, Auto>();
@@ -126,7 +133,52 @@ actor {
     };
   };
 
-  // User Profile Management
+  func isUppercase(c : Char) : Bool {
+    c >= 'A' and c <= 'Z';
+  };
+
+  func isLowercase(c : Char) : Bool {
+    c >= 'a' and c <= 'z';
+  };
+
+  func isDigit(c : Char) : Bool {
+    c >= '0' and c <= '9';
+  };
+
+  func isAlphanumeric(c : Char) : Bool {
+    isUppercase(c) or isLowercase(c) or isDigit(c);
+  };
+
+  // Password strength validation
+  func validatePasswordStrength(password : Text) : Bool {
+    if (password.size() < 8) { return false };
+
+    var hasUpper = false;
+    var hasLower = false;
+    var hasDigit = false;
+    var hasSpecial = false;
+
+    for (c in password.chars()) {
+      if (isUppercase(c)) { hasUpper := true };
+      if (isLowercase(c)) { hasLower := true };
+      if (isDigit(c)) { hasDigit := true };
+      if (not isAlphanumeric(c)) { hasSpecial := true };
+    };
+
+    hasUpper and hasLower and hasDigit and hasSpecial;
+  };
+
+  // Simple hash function (in production, use proper cryptographic hashing)
+  func hashPassword(password : Text) : Text {
+    // This is a placeholder - in production use proper crypto library
+    // For now, we'll use a simple transformation
+    var hash : Nat = 0;
+    for (c in password.chars()) {
+      hash := (hash * 31 + c.toNat32().toNat()) % 1_000_000_007;
+    };
+    hash.toText();
+  };
+
   public query ({ caller }) func getCallerUserProfile() : async ?UserProfile {
     if (isManager(caller)) {
       return ?{
@@ -134,6 +186,9 @@ actor {
         role = "Manager";
         agencyOwner = null;
         isManager = true;
+        passwordHash = ""; // Not relevant for manager
+        failedAttempts = 0;
+        lockoutExpires = 0;
       };
     };
     if (not AccessControl.hasPermission(accessControlState, caller, #user)) {
@@ -150,6 +205,9 @@ actor {
           role = "Manager";
           agencyOwner = null;
           isManager = true;
+          passwordHash = "";
+          failedAttempts = 0;
+          lockoutExpires = 0;
         };
       };
       // Manager can view any profile
@@ -168,19 +226,175 @@ actor {
     if (not AccessControl.hasPermission(accessControlState, caller, #user)) {
       Runtime.trap("Unauthorized: Only users can save profiles");
     };
-    userProfiles.add(caller, profile);
+    // Prevent users from modifying password hash directly through profile save
+    switch (userProfiles.get(caller)) {
+      case (null) {
+        Runtime.trap("User profile does not exist");
+      };
+      case (?existingProfile) {
+        let updatedProfile = {
+          profile with
+          passwordHash = existingProfile.passwordHash;
+          failedAttempts = existingProfile.failedAttempts;
+          lockoutExpires = existingProfile.lockoutExpires;
+        };
+        userProfiles.add(caller, updatedProfile);
+      };
+    };
   };
 
-  // Agency Owner Management (Manager or Admin only)
-  public shared ({ caller }) func createAgencyOwner(agencyOwnerPrincipal : Principal, name : Text) : async () {
+  // Set initial password - only callable by the user themselves or admin
+  public shared ({ caller }) func setPassword(user : Principal, password : Text) : async () {
+    // Only the user themselves or an admin can set password
+    if (caller != user and not (isManager(caller) or AccessControl.isAdmin(accessControlState, caller))) {
+      Runtime.trap("Unauthorized: Can only set your own password or admin can set any password");
+    };
+
+    if (not validatePasswordStrength(password)) {
+      Runtime.trap("Password must be at least 8 characters with uppercase, lowercase, number, and special character");
+    };
+
+    switch (userProfiles.get(user)) {
+      case (null) { Runtime.trap("User does not exist") };
+      case (?profile) {
+        let updatedProfile = {
+          profile with
+          passwordHash = hashPassword(password);
+          failedAttempts = 0;
+          lockoutExpires = 0;
+        };
+        userProfiles.add(user, updatedProfile);
+      };
+    };
+  };
+
+  // Change password - user must provide old password
+  public shared ({ caller }) func changePassword(oldPassword : Text, newPassword : Text) : async () {
+    // User can only change their own password
+    if (not AccessControl.hasPermission(accessControlState, caller, #user)) {
+      Runtime.trap("Unauthorized: Only authenticated users can change passwords");
+    };
+
+    let now = Time.now();
+
+    switch (userProfiles.get(caller)) {
+      case (null) { Runtime.trap("User does not exist") };
+      case (?profile) {
+        // Check if account is locked
+        if (now < profile.lockoutExpires) {
+          Runtime.trap("Account is locked. Try again later.");
+        };
+
+        // Verify old password
+        if (profile.passwordHash != hashPassword(oldPassword)) {
+          Runtime.trap("Invalid old password");
+        };
+
+        // Validate new password strength
+        if (not validatePasswordStrength(newPassword)) {
+          Runtime.trap("Password must be at least 8 characters with uppercase, lowercase, number, and special character");
+        };
+
+        // Update password
+        let updatedProfile = {
+          profile with
+          passwordHash = hashPassword(newPassword);
+          failedAttempts = 0;
+        };
+        userProfiles.add(caller, updatedProfile);
+      };
+    };
+  };
+
+  // Reset password - admin only, bypasses old password check
+  public shared ({ caller }) func resetPassword(user : Principal, newPassword : Text) : async () {
+    // Only admins or manager can reset passwords
+    if (not (isManager(caller) or AccessControl.isAdmin(accessControlState, caller))) {
+      Runtime.trap("Unauthorized: Only admins can reset passwords");
+    };
+
+    if (not validatePasswordStrength(newPassword)) {
+      Runtime.trap("Password must be at least 8 characters with uppercase, lowercase, number, and special character");
+    };
+
+    switch (userProfiles.get(user)) {
+      case (null) { Runtime.trap("User does not exist") };
+      case (?profile) {
+        let updatedProfile = {
+          profile with
+          passwordHash = hashPassword(newPassword);
+          failedAttempts = 0;
+          lockoutExpires = 0;
+        };
+        userProfiles.add(user, updatedProfile);
+      };
+    };
+  };
+
+  // Login function with password validation and lockout
+  public shared ({ caller }) func login(password : Text) : async Bool {
+    // User can only login as themselves
+    if (not AccessControl.hasPermission(accessControlState, caller, #user)) {
+      Runtime.trap("Unauthorized: Only registered users can login");
+    };
+
+    let now = Time.now();
+
+    switch (userProfiles.get(caller)) {
+      case (null) { Runtime.trap("User does not exist") };
+      case (?profile) {
+        // Check if account is locked
+        if (now < profile.lockoutExpires) {
+          Runtime.trap("Account is locked. Try again later.");
+        };
+
+        // Validate password hash
+        if (profile.passwordHash == hashPassword(password)) {
+          // Reset failed attempts on successful login
+          let updatedProfile = { profile with failedAttempts = 0 };
+          userProfiles.add(caller, updatedProfile);
+          return true;
+        } else {
+          // Increment failed attempts
+          let newFailedAttempts = profile.failedAttempts + 1;
+          if (newFailedAttempts >= 5) {
+            let updatedProfile = {
+              profile with
+              failedAttempts = newFailedAttempts;
+              // Lock account for 15 minutes (15 * 60 seconds * 1_000_000_000 nanoseconds)
+              lockoutExpires = now + (15 * 60 * 1_000_000_000);
+            };
+            userProfiles.add(caller, updatedProfile);
+            Runtime.trap("Too many failed attempts. Account locked for 15 minutes.");
+          } else {
+            let updatedProfile = {
+              profile with
+              failedAttempts = newFailedAttempts
+            };
+            userProfiles.add(caller, updatedProfile);
+            Runtime.trap("Invalid password. Attempts remaining: " # (5 - newFailedAttempts).toText());
+          };
+        };
+      };
+    };
+  };
+
+  public shared ({ caller }) func createAgencyOwner(agencyOwnerPrincipal : Principal, name : Text, initialPassword : Text) : async () {
+    // Only manager or admins can create agency owners
     if (not (isManager(caller) or AccessControl.isAdmin(accessControlState, caller))) {
       Runtime.trap("Unauthorized: Only manager or admins can create agency owners");
     };
+
     switch (userProfiles.get(agencyOwnerPrincipal)) {
       case (?_) { Runtime.trap("User already has a profile") };
       case (null) {};
     };
-    // Assign user role in AccessControl system
+
+    // Validate password strength
+    if (not validatePasswordStrength(initialPassword)) {
+      Runtime.trap("Password must be at least 8 characters with uppercase, lowercase, number, and special character");
+    };
+
     if (not isManager(caller)) {
       AccessControl.assignRole(accessControlState, caller, agencyOwnerPrincipal, #user);
     };
@@ -189,6 +403,9 @@ actor {
       role = "AgencyOwner";
       agencyOwner = null;
       isManager = false;
+      passwordHash = hashPassword(initialPassword);
+      failedAttempts = 0;
+      lockoutExpires = 0;
     };
     userProfiles.add(agencyOwnerPrincipal, profile);
     let agency : Agency = {
@@ -199,23 +416,35 @@ actor {
   };
 
   // Field Staff Management (Agency Owner only)
-  public shared ({ caller }) func createFieldStaff(fieldStaffPrincipal : Principal, name : Text) : async () {
+  public shared ({ caller }) func createFieldStaff(fieldStaffPrincipal : Principal, name : Text, initialPassword : Text) : async () {
+    // Only authenticated users can create field staff
     if (not AccessControl.hasPermission(accessControlState, caller, #user)) {
       Runtime.trap("Unauthorized: Only users can create field staff");
     };
+    // Only agency owners can create field staff
     if (not isAgencyOwner(caller)) {
       Runtime.trap("Unauthorized: Only Agency Owners can create field staff");
     };
+
     switch (userProfiles.get(fieldStaffPrincipal)) {
       case (?_) { Runtime.trap("User already has a profile") };
       case (null) {};
     };
+
+    // Validate password strength
+    if (not validatePasswordStrength(initialPassword)) {
+      Runtime.trap("Password must be at least 8 characters with uppercase, lowercase, number, and special character");
+    };
+
     AccessControl.assignRole(accessControlState, caller, fieldStaffPrincipal, #user);
     let profile : UserProfile = {
       name = name;
       role = "FieldStaff";
       agencyOwner = ?caller;
       isManager = false;
+      passwordHash = hashPassword(initialPassword);
+      failedAttempts = 0;
+      lockoutExpires = 0;
     };
     userProfiles.add(fieldStaffPrincipal, profile);
     fieldStaffToAgency.add(fieldStaffPrincipal, caller);
@@ -434,3 +663,4 @@ actor {
     processedCollections := true;
   };
 };
+

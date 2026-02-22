@@ -29,6 +29,9 @@ export interface UserProfile {
   'agencyOwner' : [] | [Principal],
   'name' : string,
   'role' : string,
+  'lockoutExpires' : Time,
+  'passwordHash' : string,
+  'failedAttempts' : bigint,
 }
 export type UserRole = { 'admin' : null } |
   { 'user' : null } |
@@ -37,8 +40,9 @@ export interface _SERVICE {
   '_initializeAccessControlWithSecret' : ActorMethod<[string], undefined>,
   'addAuto' : ActorMethod<[string, string, string], undefined>,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
-  'createAgencyOwner' : ActorMethod<[Principal, string], undefined>,
-  'createFieldStaff' : ActorMethod<[Principal, string], undefined>,
+  'changePassword' : ActorMethod<[string, string], undefined>,
+  'createAgencyOwner' : ActorMethod<[Principal, string, string], undefined>,
+  'createFieldStaff' : ActorMethod<[Principal, string, string], undefined>,
   'deductDailyCredits' : ActorMethod<[], undefined>,
   'editAuto' : ActorMethod<[string, string, string], undefined>,
   'getAgencyCredits' : ActorMethod<[], number>,
@@ -48,9 +52,12 @@ export interface _SERVICE {
   'getCollectionReports' : ActorMethod<[], Array<CollectionRecord>>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
+  'login' : ActorMethod<[string], boolean>,
   'markCollection' : ActorMethod<[string, number], undefined>,
   'purchaseCredits' : ActorMethod<[number], undefined>,
+  'resetPassword' : ActorMethod<[Principal, string], undefined>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'setPassword' : ActorMethod<[Principal, string], undefined>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

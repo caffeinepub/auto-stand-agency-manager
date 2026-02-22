@@ -3,104 +3,82 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
+import { Loader2, CheckCircle2 } from 'lucide-react';
+import { Principal } from '@dfinity/principal';
+import { useCreateAgencyOwner } from '@/hooks/useQueries';
+import { validatePassword } from '@/utils/passwordValidation';
+import PasswordStrengthIndicator from '@/components/PasswordStrengthIndicator';
 import { toast } from 'sonner';
 
 export default function CreateAgencyOwnerForm() {
   const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
+  const [principalText, setPrincipalText] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
+  const createAgencyOwnerMutation = useCreateAgencyOwner();
 
-  const validateUsername = (value: string): string | null => {
-    if (value.length < 3) return 'Username must be at least 3 characters';
-    if (!/^[a-zA-Z0-9_]+$/.test(value)) return 'Username can only contain letters, numbers, and underscores';
-    return null;
-  };
-
-  const validatePassword = (value: string): string | null => {
-    if (value.length < 8) return 'Password must be at least 8 characters';
-    return null;
-  };
+  const passwordValidation = validatePassword(password);
+  const passwordsMatch = password === confirmPassword && confirmPassword !== '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!name.trim()) {
       toast.error('Please enter a name');
       return;
     }
 
-    const usernameError = validateUsername(username);
-    if (usernameError) {
-      toast.error(usernameError);
+    let principal: Principal;
+    try {
+      principal = Principal.fromText(principalText.trim());
+    } catch (error) {
+      toast.error('Invalid principal ID format');
       return;
     }
 
-    const passwordError = validatePassword(password);
-    if (passwordError) {
-      toast.error(passwordError);
+    if (!passwordValidation.isValid) {
+      toast.error('Password does not meet requirements');
       return;
     }
 
-    if (password !== confirmPassword) {
+    if (!passwordsMatch) {
       toast.error('Passwords do not match');
       return;
     }
 
-    setIsCreating(true);
-
     try {
-      // TODO: Once backend is updated, call:
-      // await actor.createAgencyOwner(username, password, name);
-      
-      toast.error('Backend not yet updated to support username/password authentication. Please contact the development team.');
-      
-      // Simulated success for UI testing:
-      // toast.success(`Agency owner account created!\nUsername: ${username}\nPassword: ${password}`);
-      // setName('');
-      // setUsername('');
-      // setPassword('');
-      // setConfirmPassword('');
+      await createAgencyOwnerMutation.mutateAsync({
+        agencyOwnerPrincipal: principal,
+        name: name.trim(),
+        initialPassword: password,
+      });
+      toast.success(`Agency owner account created for ${name}`);
+      setName('');
+      setPrincipalText('');
+      setPassword('');
+      setConfirmPassword('');
     } catch (error: any) {
       console.error('Create agency owner error:', error);
       let errorMessage = 'Failed to create agency owner';
-      
+
       if (error.message) {
         if (error.message.includes('Unauthorized')) {
           errorMessage = 'You do not have permission to create agency owners';
-        } else if (error.message.includes('already exists')) {
-          errorMessage = 'This username already exists';
+        } else if (error.message.includes('already has a profile')) {
+          errorMessage = 'This user already has an account';
+        } else if (error.message.includes('Password must be')) {
+          errorMessage = error.message;
         } else {
           errorMessage = error.message;
         }
       }
-      
+
       toast.error(errorMessage);
-    } finally {
-      setIsCreating(false);
     }
   };
 
   return (
     <div className="space-y-4">
-      <Alert className="border-red-500 bg-red-50 dark:bg-red-950">
-        <AlertTriangle className="h-4 w-4 text-red-600" />
-        <AlertDescription className="text-red-800 dark:text-red-200 text-sm">
-          <strong>Backend Update Required:</strong> The backend needs to be updated to support username/password authentication. 
-          This form is ready but cannot create accounts until the backend implements the required functionality.
-        </AlertDescription>
-      </Alert>
-
-      <Alert className="border-emerald-500 bg-emerald-50 dark:bg-emerald-950">
-        <AlertCircle className="h-4 w-4 text-emerald-600" />
-        <AlertDescription className="text-emerald-800 dark:text-emerald-200 text-sm">
-          <strong>How it will work:</strong> As an App Developer, you will manually create agency owner accounts by providing a unique username and password. 
-          The agency owner can then use these credentials to log in and manage their agency.
-        </AlertDescription>
-      </Alert>
-      
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="name">Full Name</Label>
@@ -110,38 +88,39 @@ export default function CreateAgencyOwnerForm() {
             placeholder="Enter agency owner's full name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            disabled={isCreating}
+            disabled={createAgencyOwnerMutation.isPending}
             required
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
+          <Label htmlFor="principal">Principal ID</Label>
           <Input
-            id="username"
+            id="principal"
             type="text"
-            placeholder="Enter unique username (min 3 characters)"
-            value={username}
-            onChange={(e) => setUsername(e.target.value.toLowerCase())}
-            disabled={isCreating}
+            placeholder="Enter user's principal ID"
+            value={principalText}
+            onChange={(e) => setPrincipalText(e.target.value)}
+            disabled={createAgencyOwnerMutation.isPending}
             required
           />
           <p className="text-xs text-muted-foreground">
-            Letters, numbers, and underscores only. Minimum 3 characters.
+            The user's Internet Identity principal ID
           </p>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">Initial Password</Label>
           <Input
             id="password"
             type="password"
-            placeholder="Enter password (min 8 characters)"
+            placeholder="Enter initial password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            disabled={isCreating}
+            disabled={createAgencyOwnerMutation.isPending}
             required
           />
+          {password && <PasswordStrengthIndicator password={password} />}
         </div>
 
         <div className="space-y-2">
@@ -152,17 +131,43 @@ export default function CreateAgencyOwnerForm() {
             placeholder="Re-enter password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            disabled={isCreating}
+            disabled={createAgencyOwnerMutation.isPending}
             required
           />
+          {confirmPassword && (
+            <div className="flex items-center gap-2 text-sm">
+              {passwordsMatch ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-emerald-600 dark:text-emerald-400">
+                    Passwords match
+                  </span>
+                </>
+              ) : (
+                <span className="text-destructive">Passwords do not match</span>
+              )}
+            </div>
+          )}
         </div>
 
-        <Button 
-          type="submit" 
-          className="w-full" 
-          disabled={isCreating}
+        {createAgencyOwnerMutation.isError && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {createAgencyOwnerMutation.error?.message || 'Failed to create agency owner'}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={
+            createAgencyOwnerMutation.isPending ||
+            !passwordValidation.isValid ||
+            !passwordsMatch
+          }
         >
-          {isCreating ? (
+          {createAgencyOwnerMutation.isPending ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               Creating...

@@ -20,13 +20,16 @@ export const Auto = IDL.Record({
   'isCollected' : IDL.Bool,
   'driverName' : IDL.Text,
 });
+export const Time = IDL.Int;
 export const UserProfile = IDL.Record({
   'isManager' : IDL.Bool,
   'agencyOwner' : IDL.Opt(IDL.Principal),
   'name' : IDL.Text,
   'role' : IDL.Text,
+  'lockoutExpires' : Time,
+  'passwordHash' : IDL.Text,
+  'failedAttempts' : IDL.Nat,
 });
-export const Time = IDL.Int;
 export const CollectionRecord = IDL.Record({
   'autoCode' : IDL.Text,
   'markedBy' : IDL.Principal,
@@ -38,8 +41,9 @@ export const idlService = IDL.Service({
   '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
   'addAuto' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [], []),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-  'createAgencyOwner' : IDL.Func([IDL.Principal, IDL.Text], [], []),
-  'createFieldStaff' : IDL.Func([IDL.Principal, IDL.Text], [], []),
+  'changePassword' : IDL.Func([IDL.Text, IDL.Text], [], []),
+  'createAgencyOwner' : IDL.Func([IDL.Principal, IDL.Text, IDL.Text], [], []),
+  'createFieldStaff' : IDL.Func([IDL.Principal, IDL.Text, IDL.Text], [], []),
   'deductDailyCredits' : IDL.Func([], [], []),
   'editAuto' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [], []),
   'getAgencyCredits' : IDL.Func([], [IDL.Float64], ['query']),
@@ -53,9 +57,12 @@ export const idlService = IDL.Service({
       ['query'],
     ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+  'login' : IDL.Func([IDL.Text], [IDL.Bool], []),
   'markCollection' : IDL.Func([IDL.Text, IDL.Float64], [], []),
   'purchaseCredits' : IDL.Func([IDL.Float64], [], []),
+  'resetPassword' : IDL.Func([IDL.Principal, IDL.Text], [], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'setPassword' : IDL.Func([IDL.Principal, IDL.Text], [], []),
 });
 
 export const idlInitArgs = [];
@@ -73,13 +80,16 @@ export const idlFactory = ({ IDL }) => {
     'isCollected' : IDL.Bool,
     'driverName' : IDL.Text,
   });
+  const Time = IDL.Int;
   const UserProfile = IDL.Record({
     'isManager' : IDL.Bool,
     'agencyOwner' : IDL.Opt(IDL.Principal),
     'name' : IDL.Text,
     'role' : IDL.Text,
+    'lockoutExpires' : Time,
+    'passwordHash' : IDL.Text,
+    'failedAttempts' : IDL.Nat,
   });
-  const Time = IDL.Int;
   const CollectionRecord = IDL.Record({
     'autoCode' : IDL.Text,
     'markedBy' : IDL.Principal,
@@ -91,8 +101,9 @@ export const idlFactory = ({ IDL }) => {
     '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
     'addAuto' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [], []),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-    'createAgencyOwner' : IDL.Func([IDL.Principal, IDL.Text], [], []),
-    'createFieldStaff' : IDL.Func([IDL.Principal, IDL.Text], [], []),
+    'changePassword' : IDL.Func([IDL.Text, IDL.Text], [], []),
+    'createAgencyOwner' : IDL.Func([IDL.Principal, IDL.Text, IDL.Text], [], []),
+    'createFieldStaff' : IDL.Func([IDL.Principal, IDL.Text, IDL.Text], [], []),
     'deductDailyCredits' : IDL.Func([], [], []),
     'editAuto' : IDL.Func([IDL.Text, IDL.Text, IDL.Text], [], []),
     'getAgencyCredits' : IDL.Func([], [IDL.Float64], ['query']),
@@ -110,9 +121,12 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+    'login' : IDL.Func([IDL.Text], [IDL.Bool], []),
     'markCollection' : IDL.Func([IDL.Text, IDL.Float64], [], []),
     'purchaseCredits' : IDL.Func([IDL.Float64], [], []),
+    'resetPassword' : IDL.Func([IDL.Principal, IDL.Text], [], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'setPassword' : IDL.Func([IDL.Principal, IDL.Text], [], []),
   });
 };
 

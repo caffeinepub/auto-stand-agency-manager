@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { Car, Shield, Users, Loader2 } from 'lucide-react';
 import { useInternetIdentity } from '../hooks/useInternetIdentity';
 import { toast } from 'sonner';
 
 export default function LoginPage() {
   const { login, loginStatus } = useInternetIdentity();
+  const [rememberMe, setRememberMe] = useState(false);
 
   const isLoggingIn = loginStatus === 'logging-in';
 
@@ -90,12 +94,23 @@ export default function LoginPage() {
             <CardTitle>Login to Continue</CardTitle>
             <CardDescription>Authenticate with Internet Identity</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button 
-              onClick={handleLogin}
-              className="w-full"
-              disabled={isLoggingIn}
-            >
+          <CardContent className="space-y-4">
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="rememberMe"
+                checked={rememberMe}
+                onCheckedChange={(checked) => setRememberMe(checked === true)}
+                disabled={isLoggingIn}
+              />
+              <Label
+                htmlFor="rememberMe"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+              >
+                Remember me (stay logged in for 7 days)
+              </Label>
+            </div>
+
+            <Button onClick={handleLogin} className="w-full" disabled={isLoggingIn}>
               {isLoggingIn ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -105,7 +120,7 @@ export default function LoginPage() {
                 'Login with Internet Identity'
               )}
             </Button>
-            <p className="text-xs text-muted-foreground text-center mt-4">
+            <p className="text-xs text-muted-foreground text-center">
               Secure authentication powered by Internet Identity
             </p>
           </CardContent>

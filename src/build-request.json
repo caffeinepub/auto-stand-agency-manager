@@ -1,87 +1,131 @@
 {
   "kind": "build_request",
-  "title": "Restore working manager user login functionality",
-  "projectName": "Auto Stand Agency Manager",
-  "priority": "high",
+  "title": "Enhance authentication system security and user experience",
+  "projectName": "Auto Stand Manager",
+  "priority": "normal",
   "requirements": [
     {
-      "id": "REQ-39",
-      "text": "Restore the initial app developer (manager) user login functionality that was working before version 6, ensuring the starting manager account can successfully authenticate and access the app developer dashboard",
+      "id": "REQ-1",
+      "text": "Implement password strength validation requiring minimum 8 characters with at least one uppercase letter, one lowercase letter, one number, and one special character",
       "target": "both",
       "source": {
         "messageIds": [
-          "msg-recent"
-        ],
-        "quotes": [
-          "You've made it even worse. Now even the starting manager user isn't working."
+          "msg-12"
         ]
       },
       "acceptanceCriteria": [
-        "The initial manager user account can successfully log in",
-        "Manager user is authenticated as AppDeveloper role after login",
-        "Manager user can access the AppDeveloperDashboard page",
-        "No permission errors appear for the manager user",
-        "Login flow works consistently across page refreshes"
+        "Password validation occurs on both frontend and backend",
+        "Clear error messages displayed when password requirements are not met",
+        "CreateAgencyOwnerForm and CreateFieldStaffForm show password strength indicator"
       ]
     },
     {
-      "id": "REQ-40",
-      "text": "Verify that the backend has a default app developer account configured or implement automatic creation of the initial manager account on first deployment",
-      "target": "backend",
-      "source": {
-        "messageIds": [
-          "msg-recent"
-        ]
-      },
-      "acceptanceCriteria": [
-        "Backend contains at least one app developer account on initialization",
-        "Default manager credentials are documented or easily accessible",
-        "Initial account creation does not require external setup steps"
-      ]
-    },
-    {
-      "id": "REQ-41",
-      "text": "Fix any backend authorization checks that may be incorrectly blocking the app developer role from performing admin actions like creating agency owners",
-      "target": "backend",
-      "source": {
-        "messageIds": [
-          "msg-recent"
-        ]
-      },
-      "acceptanceCriteria": [
-        "App developer role has full administrative privileges",
-        "No 'You do not have permission' errors appear for valid app developer actions",
-        "Authorization checks correctly identify the app developer role"
-      ]
-    },
-    {
-      "id": "REQ-42",
-      "text": "Ensure the LoginPage component properly handles authentication responses and redirects authenticated users to their appropriate dashboard based on role",
+      "id": "REQ-2",
+      "text": "Add password confirmation field to CreateAgencyOwnerForm and CreateFieldStaffForm to prevent typos during account creation",
       "target": "frontend",
       "source": {
         "messageIds": [
-          "msg-recent"
+          "msg-12"
         ]
       },
       "acceptanceCriteria": [
-        "Successful login redirects to correct dashboard (AppDeveloper, AgencyOwner, or FieldStaff)",
-        "Failed login displays clear error messages",
-        "Authentication state persists correctly in the application context",
-        "No infinite redirect loops or navigation errors occur"
+        "Both forms include a 'Confirm Password' field",
+        "Form validation ensures password and confirmation match before submission",
+        "Clear error message displayed when passwords do not match"
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "text": "Implement secure password hashing in the backend using stable memory storage instead of storing passwords in plain text",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "msg-12"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Passwords are hashed before storage using a cryptographic hash function",
+        "Authentication verifies against hashed passwords",
+        "Existing plain text passwords are migrated to hashed format"
+      ]
+    },
+    {
+      "id": "REQ-4",
+      "text": "Add session timeout mechanism that automatically logs out users after 30 minutes of inactivity",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "msg-12"
+        ]
+      },
+      "acceptanceCriteria": [
+        "User session tracks last activity timestamp",
+        "After 30 minutes of inactivity, user is automatically logged out",
+        "Warning notification appears 2 minutes before timeout",
+        "Any user interaction resets the inactivity timer"
+      ]
+    },
+    {
+      "id": "REQ-5",
+      "text": "Implement account lockout protection that temporarily locks accounts after 5 failed login attempts within 15 minutes",
+      "target": "backend",
+      "source": {
+        "messageIds": [
+          "msg-12"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Backend tracks failed login attempts per username",
+        "Account is locked for 15 minutes after 5 failed attempts",
+        "Clear error message indicates account is temporarily locked",
+        "Failed attempt counter resets after successful login or lockout period expires"
+      ]
+    },
+    {
+      "id": "REQ-6",
+      "text": "Add 'Remember Me' functionality to LoginPage that persists authentication across browser sessions",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "msg-12"
+        ]
+      },
+      "acceptanceCriteria": [
+        "LoginPage includes optional 'Remember Me' checkbox",
+        "When checked, authentication token persists in localStorage",
+        "When unchecked, authentication clears on browser close",
+        "User remains logged in across browser restarts when 'Remember Me' is enabled"
+      ]
+    },
+    {
+      "id": "REQ-7",
+      "text": "Create password reset functionality allowing users to change their password through a secure flow",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "msg-12"
+        ]
+      },
+      "acceptanceCriteria": [
+        "LoginPage includes 'Forgot Password' link",
+        "Password reset requires current password verification for authenticated users",
+        "Manager role can reset passwords for any agency owner or field staff",
+        "Agency owners can reset passwords for their field staff",
+        "Password reset enforces same strength requirements as creation"
       ]
     }
   ],
   "constraints": [
-    "Maintain single-actor architecture in backend/main.mo",
-    "Do not modify immutable frontend paths: useInternetIdentity hooks, useActor.ts, main.tsx, components/ui/*",
-    "Preserve all existing user profile data structures",
-    "Keep the three-tier role system intact (AppDeveloper, AgencyOwner, FieldStaff)"
+    "Maintain compatibility with existing username/password authentication system",
+    "Do not modify backend/main.mo actor architecture or split into multiple actors",
+    "Preserve existing role-based access control (Manager, AgencyOwner, FieldStaff)",
+    "Keep migration.mo pattern for state upgrades only when necessary"
   ],
   "nonGoals": [
-    "Adding new authentication methods beyond username/password",
-    "Changing the role hierarchy or permissions structure",
-    "Modifying the credit system or auto management features",
-    "Redesigning the UI layout or visual theme"
+    "Switching to Internet Identity as primary authentication method",
+    "Implementing two-factor authentication or SMS verification",
+    "Adding OAuth integration with third-party providers",
+    "Creating email-based password reset with verification codes"
   ],
   "imageRequirements": {
     "required": [],

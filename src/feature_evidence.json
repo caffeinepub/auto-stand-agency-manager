@@ -2,11 +2,13 @@
   "kind": "feature_evidence_report",
   "features": [
     {
-      "featureId": "feature-restore-the-initial-app-developer-manager-user-login-functionality-that-was-working-before-version-6-ensuring-the-starting-manager-account-can-successfully-authenticate-and-access-the-app-developer-dashboard",
-      "featureTitle": "Restore the initial app developer (manager) user login functionality that was working before version 6, ensuring the starting manager account can successfully authenticate and access the app developer dashboard",
+      "featureId": "feature-implement-password-strength-validation-requiring-minimum-8-characters-with-at-least-one-uppercase-letter-one-lowercase-letter-one-number-and-one-special-character",
+      "featureTitle": "Implement password strength validation requiring minimum 8 characters with at least one uppercase letter, one lowercase letter, one number, and one special character",
       "files": [
-        "frontend/src/App.tsx",
-        "frontend/src/pages/ProfileSetup.tsx"
+        "frontend/src/components/CreateAgencyOwnerForm.tsx",
+        "frontend/src/components/CreateFieldStaffForm.tsx",
+        "frontend/src/components/PasswordStrengthIndicator.tsx",
+        "frontend/src/utils/passwordValidation.ts"
       ],
       "components": [
         "authorization@4.0.0",
@@ -17,15 +19,55 @@
         "github-export-icp-cli@1.0.0"
       ],
       "testIds": [
-        "REQ-39"
+        "REQ-1"
       ],
       "confidence": "high"
     },
     {
-      "featureId": "feature-ensure-the-loginpage-component-properly-handles-authentication-responses-and-redirects-authenticated-users-to-their-appropriate-dashboard-based-on-role",
-      "featureTitle": "Ensure the LoginPage component properly handles authentication responses and redirects authenticated users to their appropriate dashboard based on role",
+      "featureId": "feature-add-password-confirmation-field-to-createagencyownerform-and-createfieldstaffform-to-prevent-typos-during-account-creation",
+      "featureTitle": "Add password confirmation field to CreateAgencyOwnerForm and CreateFieldStaffForm to prevent typos during account creation",
       "files": [
-        "frontend/src/components/Header.tsx",
+        "frontend/src/components/CreateAgencyOwnerForm.tsx",
+        "frontend/src/components/CreateFieldStaffForm.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-2"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-add-session-timeout-mechanism-that-automatically-logs-out-users-after-30-minutes-of-inactivity",
+      "featureTitle": "Add session timeout mechanism that automatically logs out users after 30 minutes of inactivity",
+      "files": [
+        "frontend/src/App.tsx",
+        "frontend/src/components/SessionTimeoutWarning.tsx",
+        "frontend/src/hooks/useSessionTimeout.ts"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-4"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-add-remember-me-functionality-to-loginpage-that-persists-authentication-across-browser-sessions",
+      "featureTitle": "Add 'Remember Me' functionality to LoginPage that persists authentication across browser sessions",
+      "files": [
         "frontend/src/pages/LoginPage.tsx"
       ],
       "components": [
@@ -37,7 +79,31 @@
         "github-export-icp-cli@1.0.0"
       ],
       "testIds": [
-        "REQ-42"
+        "REQ-6"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-create-password-reset-functionality-allowing-users-to-change-their-password-through-a-secure-flow",
+      "featureTitle": "Create password reset functionality allowing users to change their password through a secure flow",
+      "files": [
+        "frontend/src/App.tsx",
+        "frontend/src/components/Header.tsx",
+        "frontend/src/components/ResetPasswordModal.tsx",
+        "frontend/src/hooks/useQueries.ts",
+        "frontend/src/pages/ChangePasswordPage.tsx",
+        "frontend/src/pages/UserManagement.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-7"
       ],
       "confidence": "high"
     }

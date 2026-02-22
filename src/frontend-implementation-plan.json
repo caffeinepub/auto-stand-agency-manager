@@ -1,55 +1,149 @@
 {
   "kind": "implementation_plan",
   "version": "1.0",
-  "title": "Restore working manager user login functionality",
+  "title": "Enhance authentication system security and user experience - Frontend",
   "requirements": [
     {
-      "id": "REQ-39",
-      "summary": "Restore the initial app developer (manager) user login functionality that was working before version 6, ensuring the starting manager account can successfully authenticate and access the app developer dashboard",
+      "id": "REQ-1",
+      "summary": "Implement password strength validation requiring minimum 8 characters with at least one uppercase letter, one lowercase letter, one number, and one special character",
       "acceptanceCriteria": [
-        "The initial manager user account can successfully log in",
-        "Manager user is authenticated as AppDeveloper role after login",
-        "Manager user can access the AppDeveloperDashboard page",
-        "No permission errors appear for the manager user",
-        "Login flow works consistently across page refreshes"
+        "Password validation occurs on both frontend and backend",
+        "Clear error messages displayed when password requirements are not met",
+        "CreateAgencyOwnerForm and CreateFieldStaffForm show password strength indicator"
       ],
       "file_operations": [
         {
-          "path": "frontend/src/App.tsx",
-          "operation": "modify",
-          "description": "Fix the authentication flow and role-based routing to ensure manager users with AppDeveloper role can access AppDeveloperDashboard. Review the profile setup flow to ensure it correctly identifies and routes manager users. Verify the component properly handles authentication state changes and role assignment after login. Ensure no permission checks block AppDeveloper role from accessing their dashboard."
+          "path": "frontend/src/utils/passwordValidation.ts",
+          "operation": "create",
+          "description": "Create password validation utility with functions to check password strength requirements (8+ chars, uppercase, lowercase, number, special character) and return detailed error messages"
         },
         {
-          "path": "frontend/src/pages/ProfileSetup.tsx",
-          "operation": "modify",
-          "description": "Ensure the profile setup correctly saves the AppDeveloper role for manager users. Verify the form submission properly calls saveCallerUserProfile with the correct UserProfile structure including the isManager flag and role field set to match AppDeveloper permissions."
+          "path": "frontend/src/components/PasswordStrengthIndicator.tsx",
+          "operation": "create",
+          "description": "Create reusable password strength indicator component that displays visual feedback (weak/medium/strong) and lists which requirements are met/missing in real-time"
         },
         {
-          "path": "frontend/src/hooks/useQueries.ts",
+          "path": "frontend/src/components/CreateAgencyOwnerForm.tsx",
           "operation": "modify",
-          "description": "Review and fix the useGetCallerUserProfile hook to ensure it properly fetches and caches the user profile without causing infinite loops or navigation errors. Verify the query invalidation logic works correctly when authentication state changes."
+          "description": "Integrate password validation utility and PasswordStrengthIndicator component into the password field, display validation errors before form submission, and prevent submission with invalid passwords"
+        },
+        {
+          "path": "frontend/src/components/CreateFieldStaffForm.tsx",
+          "operation": "modify",
+          "description": "Integrate password validation utility and PasswordStrengthIndicator component into the password field, display validation errors before form submission, and prevent submission with invalid passwords"
         }
       ]
     },
     {
-      "id": "REQ-42",
-      "summary": "Ensure the LoginPage component properly handles authentication responses and redirects authenticated users to their appropriate dashboard based on role",
+      "id": "REQ-2",
+      "summary": "Add password confirmation field to CreateAgencyOwnerForm and CreateFieldStaffForm to prevent typos during account creation",
       "acceptanceCriteria": [
-        "Successful login redirects to correct dashboard (AppDeveloper, AgencyOwner, or FieldStaff)",
-        "Failed login displays clear error messages",
-        "Authentication state persists correctly in the application context",
-        "No infinite redirect loops or navigation errors occur"
+        "Both forms include a 'Confirm Password' field",
+        "Form validation ensures password and confirmation match before submission",
+        "Clear error message displayed when passwords do not match"
       ],
       "file_operations": [
         {
+          "path": "frontend/src/components/CreateAgencyOwnerForm.tsx",
+          "operation": "modify",
+          "description": "Add 'Confirm Password' input field, implement matching validation logic, display mismatch error message below confirmation field, and disable submit button until passwords match"
+        },
+        {
+          "path": "frontend/src/components/CreateFieldStaffForm.tsx",
+          "operation": "modify",
+          "description": "Add 'Confirm Password' input field, implement matching validation logic, display mismatch error message below confirmation field, and disable submit button until passwords match"
+        }
+      ]
+    },
+    {
+      "id": "REQ-4",
+      "summary": "Add session timeout mechanism that automatically logs out users after 30 minutes of inactivity",
+      "acceptanceCriteria": [
+        "User session tracks last activity timestamp",
+        "After 30 minutes of inactivity, user is automatically logged out",
+        "Warning notification appears 2 minutes before timeout",
+        "Any user interaction resets the inactivity timer"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/hooks/useSessionTimeout.ts",
+          "operation": "create",
+          "description": "Create custom hook that tracks user activity (mouse, keyboard, touch events), maintains inactivity timer with 30-minute timeout, shows warning notification at 28 minutes, triggers logout via useInternetIdentity at 30 minutes, and resets timer on any activity"
+        },
+        {
+          "path": "frontend/src/components/SessionTimeoutWarning.tsx",
+          "operation": "create",
+          "description": "Create modal/toast component that displays countdown timer and 'Stay Logged In' button when 2 minutes remain before automatic logout"
+        },
+        {
+          "path": "frontend/src/App.tsx",
+          "operation": "modify",
+          "description": "Integrate useSessionTimeout hook at the app level to monitor authenticated sessions, render SessionTimeoutWarning component when warning state is active, and clear query cache on timeout logout"
+        }
+      ]
+    },
+    {
+      "id": "REQ-6",
+      "summary": "Add 'Remember Me' functionality to LoginPage that persists authentication across browser sessions",
+      "acceptanceCriteria": [
+        "LoginPage includes optional 'Remember Me' checkbox",
+        "When checked, authentication token persists in localStorage",
+        "When unchecked, authentication clears on browser close",
+        "User remains logged in across browser restarts when 'Remember Me' is enabled"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/hooks/useInternetIdentity.ts",
+          "operation": "modify",
+          "description": "Add rememberMe parameter to login function, modify AuthClient configuration to use localStorage (maxTimeToLive: 7 days) when rememberMe is true or sessionStorage when false, persist remember preference"
+        },
+        {
           "path": "frontend/src/pages/LoginPage.tsx",
           "operation": "modify",
-          "description": "Remove or update the backend authentication warning alert. Ensure the login page properly integrates with Internet Identity authentication flow. Add proper error handling for failed authentication attempts with clear user-facing error messages. Implement redirect logic that checks user role after successful authentication and routes to the appropriate dashboard (AppDeveloperDashboard for managers, AgencyOwnerDashboard, or FieldStaffDashboard)."
+          "description": "Add 'Remember Me' checkbox component above login button, manage checkbox state, pass rememberMe value to login function from useInternetIdentity hook"
+        }
+      ]
+    },
+    {
+      "id": "REQ-7",
+      "summary": "Create password reset functionality allowing users to change their password through a secure flow",
+      "acceptanceCriteria": [
+        "LoginPage includes 'Forgot Password' link",
+        "Password reset requires current password verification for authenticated users",
+        "Manager role can reset passwords for any agency owner or field staff",
+        "Agency owners can reset passwords for their field staff",
+        "Password reset enforces same strength requirements as creation"
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/pages/ChangePasswordPage.tsx",
+          "operation": "create",
+          "description": "Create self-service password change page for authenticated users with current password field, new password field with strength indicator, confirm new password field, validation using passwordValidation utility, and mutation call to backend changePassword method"
+        },
+        {
+          "path": "frontend/src/components/ResetPasswordModal.tsx",
+          "operation": "create",
+          "description": "Create admin password reset modal component for Manager/AgencyOwner roles to reset other users' passwords, includes user selection, new password field with strength validation, confirmation field, and calls backend resetPassword method with user Principal"
+        },
+        {
+          "path": "frontend/src/hooks/useQueries.ts",
+          "operation": "modify",
+          "description": "Add useChangePassword mutation hook that calls backend changePassword(oldPassword, newPassword) with error handling, and useResetPassword mutation hook that calls backend resetPassword(user, newPassword) with role-based access checks"
         },
         {
           "path": "frontend/src/components/Header.tsx",
           "operation": "modify",
-          "description": "Verify the logout functionality properly clears authentication state and cached user profile data. Ensure the role badge correctly displays the AppDeveloper role for manager users. Review the user profile dropdown to ensure it displays correctly for all roles including AppDeveloper."
+          "description": "Add 'Change Password' menu item in user profile dropdown that navigates to ChangePasswordPage for all authenticated users"
+        },
+        {
+          "path": "frontend/src/pages/UserManagement.tsx",
+          "operation": "modify",
+          "description": "Add 'Reset Password' action button next to each user in the user management table that opens ResetPasswordModal, visible only to Manager (for all users) and AgencyOwner (for their field staff)"
+        },
+        {
+          "path": "frontend/src/App.tsx",
+          "operation": "modify",
+          "description": "Add route for ChangePasswordPage at /change-password path, accessible to all authenticated users"
         }
       ]
     }

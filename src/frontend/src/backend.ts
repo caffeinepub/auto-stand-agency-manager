@@ -108,6 +108,9 @@ export interface UserProfile {
     agencyOwner?: Principal;
     name: string;
     role: string;
+    lockoutExpires: Time;
+    passwordHash: string;
+    failedAttempts: bigint;
 }
 export enum UserRole {
     admin = "admin",
@@ -118,8 +121,9 @@ export interface backendInterface {
     _initializeAccessControlWithSecret(userSecret: string): Promise<void>;
     addAuto(code: string, driverName: string, autoNumber: string): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
-    createAgencyOwner(agencyOwnerPrincipal: Principal, name: string): Promise<void>;
-    createFieldStaff(fieldStaffPrincipal: Principal, name: string): Promise<void>;
+    changePassword(oldPassword: string, newPassword: string): Promise<void>;
+    createAgencyOwner(agencyOwnerPrincipal: Principal, name: string, initialPassword: string): Promise<void>;
+    createFieldStaff(fieldStaffPrincipal: Principal, name: string, initialPassword: string): Promise<void>;
     deductDailyCredits(): Promise<void>;
     editAuto(code: string, driverName: string, autoNumber: string): Promise<void>;
     getAgencyCredits(): Promise<number>;
@@ -129,11 +133,14 @@ export interface backendInterface {
     getCollectionReports(): Promise<Array<CollectionRecord>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    login(password: string): Promise<boolean>;
     markCollection(autoCode: string, amount: number): Promise<void>;
     purchaseCredits(amount: number): Promise<void>;
+    resetPassword(user: Principal, newPassword: string): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    setPassword(user: Principal, password: string): Promise<void>;
 }
-import type { UserProfile as _UserProfile, UserRole as _UserRole } from "./declarations/backend.did.d.ts";
+import type { Time as _Time, UserProfile as _UserProfile, UserRole as _UserRole } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async _initializeAccessControlWithSecret(arg0: string): Promise<void> {
@@ -178,31 +185,45 @@ export class Backend implements backendInterface {
             return result;
         }
     }
-    async createAgencyOwner(arg0: Principal, arg1: string): Promise<void> {
+    async changePassword(arg0: string, arg1: string): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.createAgencyOwner(arg0, arg1);
+                const result = await this.actor.changePassword(arg0, arg1);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.createAgencyOwner(arg0, arg1);
+            const result = await this.actor.changePassword(arg0, arg1);
             return result;
         }
     }
-    async createFieldStaff(arg0: Principal, arg1: string): Promise<void> {
+    async createAgencyOwner(arg0: Principal, arg1: string, arg2: string): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.createFieldStaff(arg0, arg1);
+                const result = await this.actor.createAgencyOwner(arg0, arg1, arg2);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.createFieldStaff(arg0, arg1);
+            const result = await this.actor.createAgencyOwner(arg0, arg1, arg2);
+            return result;
+        }
+    }
+    async createFieldStaff(arg0: Principal, arg1: string, arg2: string): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.createFieldStaff(arg0, arg1, arg2);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.createFieldStaff(arg0, arg1, arg2);
             return result;
         }
     }
@@ -332,6 +353,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async login(arg0: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.login(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.login(arg0);
+            return result;
+        }
+    }
     async markCollection(arg0: string, arg1: number): Promise<void> {
         if (this.processError) {
             try {
@@ -360,6 +395,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async resetPassword(arg0: Principal, arg1: string): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.resetPassword(arg0, arg1);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.resetPassword(arg0, arg1);
+            return result;
+        }
+    }
     async saveCallerUserProfile(arg0: UserProfile): Promise<void> {
         if (this.processError) {
             try {
@@ -371,6 +420,20 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.saveCallerUserProfile(to_candid_UserProfile_n9(this._uploadFile, this._downloadFile, arg0));
+            return result;
+        }
+    }
+    async setPassword(arg0: Principal, arg1: string): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.setPassword(arg0, arg1);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.setPassword(arg0, arg1);
             return result;
         }
     }
@@ -392,17 +455,26 @@ function from_candid_record_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint
     agencyOwner: [] | [Principal];
     name: string;
     role: string;
+    lockoutExpires: _Time;
+    passwordHash: string;
+    failedAttempts: bigint;
 }): {
     isManager: boolean;
     agencyOwner?: Principal;
     name: string;
     role: string;
+    lockoutExpires: Time;
+    passwordHash: string;
+    failedAttempts: bigint;
 } {
     return {
         isManager: value.isManager,
         agencyOwner: record_opt_to_undefined(from_candid_opt_n6(_uploadFile, _downloadFile, value.agencyOwner)),
         name: value.name,
-        role: value.role
+        role: value.role,
+        lockoutExpires: value.lockoutExpires,
+        passwordHash: value.passwordHash,
+        failedAttempts: value.failedAttempts
     };
 }
 function from_candid_variant_n8(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
@@ -425,17 +497,26 @@ function to_candid_record_n10(_uploadFile: (file: ExternalBlob) => Promise<Uint8
     agencyOwner?: Principal;
     name: string;
     role: string;
+    lockoutExpires: Time;
+    passwordHash: string;
+    failedAttempts: bigint;
 }): {
     isManager: boolean;
     agencyOwner: [] | [Principal];
     name: string;
     role: string;
+    lockoutExpires: _Time;
+    passwordHash: string;
+    failedAttempts: bigint;
 } {
     return {
         isManager: value.isManager,
         agencyOwner: value.agencyOwner ? candid_some(value.agencyOwner) : candid_none(),
         name: value.name,
-        role: value.role
+        role: value.role,
+        lockoutExpires: value.lockoutExpires,
+        passwordHash: value.passwordHash,
+        failedAttempts: value.failedAttempts
     };
 }
 function to_candid_variant_n2(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): {

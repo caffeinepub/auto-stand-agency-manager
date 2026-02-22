@@ -41,58 +41,94 @@ export function useSaveCallerUserProfile() {
 
 export function useCreateAgencyOwner() {
   const { actor } = useActor();
-  const { identity } = useInternetIdentity();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async ({
+      agencyOwnerPrincipal,
+      name,
+      initialPassword,
+    }: {
+      agencyOwnerPrincipal: Principal;
+      name: string;
+      initialPassword: string;
+    }) => {
       if (!actor) throw new Error('Actor not available');
-      if (!identity) throw new Error('Not authenticated');
-      
-      // Use the caller's principal (the person being created as agency owner)
-      const principal = identity.getPrincipal();
-      const result = await actor.createAgencyOwner(principal, name);
-      return result;
+      return actor.createAgencyOwner(agencyOwnerPrincipal, name, initialPassword);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['agencies'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
     },
   });
 }
 
 export function useCreateFieldStaff() {
   const { actor } = useActor();
-  const { identity } = useInternetIdentity();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async ({
+      fieldStaffPrincipal,
+      name,
+      initialPassword,
+    }: {
+      fieldStaffPrincipal: Principal;
+      name: string;
+      initialPassword: string;
+    }) => {
       if (!actor) throw new Error('Actor not available');
-      if (!identity) throw new Error('Not authenticated');
-      
-      // Use the caller's principal (the person being created as field staff)
-      const principal = identity.getPrincipal();
-      const result = await actor.createFieldStaff(principal, name);
-      return result;
+      return actor.createFieldStaff(fieldStaffPrincipal, name, initialPassword);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['fieldStaff'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+}
+
+export function useChangePassword() {
+  const { actor } = useActor();
+
+  return useMutation({
+    mutationFn: async ({
+      oldPassword,
+      newPassword,
+    }: {
+      oldPassword: string;
+      newPassword: string;
+    }) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.changePassword(oldPassword, newPassword);
+    },
+  });
+}
+
+export function useResetPassword() {
+  const { actor } = useActor();
+
+  return useMutation({
+    mutationFn: async ({
+      user,
+      newPassword,
+    }: {
+      user: Principal;
+      newPassword: string;
+    }) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.resetPassword(user, newPassword);
     },
   });
 }
 
 export function useGetAutos() {
-  const { actor, isFetching: actorFetching } = useActor();
+  const { actor, isFetching } = useActor();
 
   return useQuery<Auto[]>({
     queryKey: ['autos'],
     queryFn: async () => {
       if (!actor) return [];
-      const result = await actor.getAutos();
-      return result;
+      return actor.getAutos();
     },
-    enabled: !!actor && !actorFetching,
-    refetchInterval: 2000, // Real-time sync every 2 seconds
+    enabled: !!actor && !isFetching,
   });
 }
 
@@ -101,14 +137,20 @@ export function useAddAuto() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ code, driverName, autoNumber }: { code: string; driverName: string; autoNumber: string }) => {
+    mutationFn: async ({
+      code,
+      driverName,
+      autoNumber,
+    }: {
+      code: string;
+      driverName: string;
+      autoNumber: string;
+    }) => {
       if (!actor) throw new Error('Actor not available');
-      await actor.addAuto(code, driverName, autoNumber);
+      return actor.addAuto(code, driverName, autoNumber);
     },
-    onSuccess: async () => {
-      // Invalidate and refetch immediately
-      await queryClient.invalidateQueries({ queryKey: ['autos'] });
-      await queryClient.refetchQueries({ queryKey: ['autos'] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['autos'] });
     },
   });
 }
@@ -118,14 +160,20 @@ export function useEditAuto() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ code, driverName, autoNumber }: { code: string; driverName: string; autoNumber: string }) => {
+    mutationFn: async ({
+      code,
+      driverName,
+      autoNumber,
+    }: {
+      code: string;
+      driverName: string;
+      autoNumber: string;
+    }) => {
       if (!actor) throw new Error('Actor not available');
-      await actor.editAuto(code, driverName, autoNumber);
+      return actor.editAuto(code, driverName, autoNumber);
     },
-    onSuccess: async () => {
-      // Invalidate and refetch immediately
-      await queryClient.invalidateQueries({ queryKey: ['autos'] });
-      await queryClient.refetchQueries({ queryKey: ['autos'] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['autos'] });
     },
   });
 }
@@ -137,20 +185,17 @@ export function useMarkCollection() {
   return useMutation({
     mutationFn: async ({ autoCode, amount }: { autoCode: string; amount: number }) => {
       if (!actor) throw new Error('Actor not available');
-      await actor.markCollection(autoCode, amount);
+      return actor.markCollection(autoCode, amount);
     },
-    onSuccess: async () => {
-      // Invalidate and refetch immediately
-      await queryClient.invalidateQueries({ queryKey: ['autos'] });
-      await queryClient.invalidateQueries({ queryKey: ['collectionReports'] });
-      await queryClient.refetchQueries({ queryKey: ['autos'] });
-      await queryClient.refetchQueries({ queryKey: ['collectionReports'] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['autos'] });
+      queryClient.invalidateQueries({ queryKey: ['collectionReports'] });
     },
   });
 }
 
 export function useGetCollectionReports() {
-  const { actor, isFetching: actorFetching } = useActor();
+  const { actor, isFetching } = useActor();
 
   return useQuery<CollectionRecord[]>({
     queryKey: ['collectionReports'],
@@ -158,13 +203,12 @@ export function useGetCollectionReports() {
       if (!actor) return [];
       return actor.getCollectionReports();
     },
-    enabled: !!actor && !actorFetching,
-    refetchInterval: 5000, // Real-time updates every 5 seconds
+    enabled: !!actor && !isFetching,
   });
 }
 
 export function useGetAgencyCredits() {
-  const { actor, isFetching: actorFetching } = useActor();
+  const { actor, isFetching } = useActor();
 
   return useQuery<number>({
     queryKey: ['agencyCredits'],
@@ -172,8 +216,8 @@ export function useGetAgencyCredits() {
       if (!actor) return 0;
       return actor.getAgencyCredits();
     },
-    enabled: !!actor && !actorFetching,
-    refetchInterval: 10000, // Auto-refresh every 10 seconds
+    enabled: !!actor && !isFetching,
+    refetchInterval: 10000,
   });
 }
 
@@ -184,7 +228,7 @@ export function usePurchaseCredits() {
   return useMutation({
     mutationFn: async (amount: number) => {
       if (!actor) throw new Error('Actor not available');
-      await actor.purchaseCredits(amount);
+      return actor.purchaseCredits(amount);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['agencyCredits'] });

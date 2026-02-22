@@ -1,54 +1,17 @@
 import Map "mo:core/Map";
-import Float "mo:core/Float";
+import Text "mo:core/Text";
 import Principal "mo:core/Principal";
-import Time "mo:core/Time";
 
 module {
-  // Actor types for migration
-  type OldActor = {
-    autos : Map.Map<Text, Auto>;
-    collectionRecords : Map.Map<Text, CollectionRecord>;
-    agencies : Map.Map<Principal, Agency>;
-    userProfiles : Map.Map<Principal, OldUserProfile>;
-    fieldStaffToAgency : Map.Map<Principal, Principal>;
-    processedCollections : Bool;
-  };
-
-  type NewActor = {
-    autos : Map.Map<Text, Auto>;
-    collectionRecords : Map.Map<Text, CollectionRecord>;
-    agencies : Map.Map<Principal, Agency>;
-    userProfiles : Map.Map<Principal, NewUserProfile>;
-    fieldStaffToAgency : Map.Map<Principal, Principal>;
-    processedCollections : Bool;
-    managerUserId : Text;
-  };
-
-  // Types
-  type Auto = {
-    code : Text;
-    driverName : Text;
-    autoNumber : Text;
-    owner : Principal;
-    isCollected : Bool;
-  };
-
-  type CollectionRecord = {
-    autoCode : Text;
-    amount : Float;
-    timestamp : Time.Time;
-    markedBy : Principal;
-  };
-
-  type Agency = {
-    id : Principal;
-    credits : Float;
-  };
-
   type OldUserProfile = {
     name : Text;
     role : Text;
     agencyOwner : ?Principal;
+    isManager : Bool;
+  };
+
+  type OldActor = {
+    userProfiles : Map.Map<Principal, OldUserProfile>;
   };
 
   type NewUserProfile = {
@@ -56,19 +19,26 @@ module {
     role : Text;
     agencyOwner : ?Principal;
     isManager : Bool;
+    passwordHash : Text;
+    failedAttempts : Nat;
+    lockoutExpires : Int;
+  };
+
+  type NewActor = {
+    userProfiles : Map.Map<Principal, NewUserProfile>;
   };
 
   public func run(old : OldActor) : NewActor {
     let newUserProfiles = old.userProfiles.map<Principal, OldUserProfile, NewUserProfile>(
-      func(_principal, oldProfile) {
-        { oldProfile with isManager = false };
+      func(_p, oldProfile) {
+        { oldProfile with
+          passwordHash = "";
+          failedAttempts = 0;
+          lockoutExpires = 0;
+        };
       }
     );
-
-    {
-      old with
-      userProfiles = newUserProfiles;
-      managerUserId = "2vxsx-fae";
-    };
+    { userProfiles = newUserProfiles };
   };
 };
+

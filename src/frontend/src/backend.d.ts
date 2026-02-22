@@ -26,6 +26,9 @@ export interface UserProfile {
     agencyOwner?: Principal;
     name: string;
     role: string;
+    lockoutExpires: Time;
+    passwordHash: string;
+    failedAttempts: bigint;
 }
 export enum UserRole {
     admin = "admin",
@@ -35,8 +38,9 @@ export enum UserRole {
 export interface backendInterface {
     addAuto(code: string, driverName: string, autoNumber: string): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
-    createAgencyOwner(agencyOwnerPrincipal: Principal, name: string): Promise<void>;
-    createFieldStaff(fieldStaffPrincipal: Principal, name: string): Promise<void>;
+    changePassword(oldPassword: string, newPassword: string): Promise<void>;
+    createAgencyOwner(agencyOwnerPrincipal: Principal, name: string, initialPassword: string): Promise<void>;
+    createFieldStaff(fieldStaffPrincipal: Principal, name: string, initialPassword: string): Promise<void>;
     deductDailyCredits(): Promise<void>;
     editAuto(code: string, driverName: string, autoNumber: string): Promise<void>;
     getAgencyCredits(): Promise<number>;
@@ -46,7 +50,10 @@ export interface backendInterface {
     getCollectionReports(): Promise<Array<CollectionRecord>>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    login(password: string): Promise<boolean>;
     markCollection(autoCode: string, amount: number): Promise<void>;
     purchaseCredits(amount: number): Promise<void>;
+    resetPassword(user: Principal, newPassword: string): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    setPassword(user: Principal, password: string): Promise<void>;
 }
